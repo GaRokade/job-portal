@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.jobportal.dto.NotificationResponse;
 import com.jobportal.entity.Notification;
 import com.jobportal.entity.User;
 import com.jobportal.enums.NotificationType;
@@ -19,9 +20,7 @@ import lombok.RequiredArgsConstructor;
 public class NotificationService {
 
     private final NotificationRepository notificationRepository;
-   public NotificationService(NotificationRepository notificationRepository) {
-	   this.notificationRepository=notificationRepository;
-   }
+   
     @Transactional
     public Notification createNotification(User user, String message, NotificationType type) {
         Notification notification = new Notification();
@@ -32,8 +31,10 @@ public class NotificationService {
     }
 
     @Transactional(readOnly = true)
-    public List<Notification> getUserNotifications(Long userId) {
-        return notificationRepository.findByUserIdOrderByCreatedAtDesc(userId);
+    public List<NotificationResponse> getUserNotifications(Long userId) {
+        return notificationRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
+                .map(NotificationResponse::from)
+                .toList();
     }
 
     @Transactional(readOnly = true)

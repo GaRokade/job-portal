@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.jobportal.dto.ApplicationResponse;
 import com.jobportal.entity.Application;
 import com.jobportal.entity.Job;
 import com.jobportal.entity.Resume;
@@ -36,23 +37,11 @@ public class ApplicationService {
     private final ResumeRepository resumeRepository;
     private final NotificationService notificationService;
 
-    public ApplicationService(
-            ApplicationRepository applicationRepository,
-            JobRepository jobRepository,
-            UserRepository userRepository,
-            ResumeRepository resumeRepository,
-            NotificationService notificationService) {
-
-        this.applicationRepository = applicationRepository;
-        this.jobRepository = jobRepository;
-        this.userRepository = userRepository;
-        this.resumeRepository = resumeRepository;
-        this.notificationService = notificationService;
-    }
+    
 
 
     @Transactional
-    public Application apply(Long jobId, Long candidateId, Long resumeId, String coverLetter) {
+    public ApplicationResponse apply(Long jobId, Long candidateId, Long resumeId, String coverLetter) {
         Job job = jobRepository.findById(jobId)
                 .orElseThrow(() -> new ResourceNotFoundException("Job not found with id " + jobId));
 
@@ -92,11 +81,11 @@ public class ApplicationService {
                 candidate.getFullName() + " applied for " + job.getTitle(),
                 NotificationType.APPLICATION_RECEIVED);
 
-        return saved;
+        return ApplicationResponse.from(saved);
     }
 
     @Transactional
-    public Application updateStatus(Long applicationId, Long recruiterId, ApplicationStatus newStatus) {
+    public ApplicationResponse updateStatus(Long applicationId, Long recruiterId, ApplicationStatus newStatus) {
         Application application = applicationRepository.findById(applicationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Application not found with id " + applicationId));
 
@@ -111,28 +100,31 @@ public class ApplicationService {
             throw new BusinessRuleException("A rejected application cannot be changed");
         }
 
-        application.setStatus(newStatus);   // dirty checking
+        application.setStatus(newStatus);   // dirty checking saves it at commit
 
         notificationService.createNotification(
                 application.getCandidate(),
                 "Your application for " + job.getTitle() + " is now " + newStatus,
                 NotificationType.STATUS_CHANGED);
 
-        return application;
+        return ApplicationResponse.from(application);
+    }
+    @Transactional(readOnly = true)
+    public List<ApplicationResponse> getMyApplications(Long candidateId) {
+        return applicationRepository.findByCandidateId(candidateId).stream()
+                .map(ApplicationResponse::from)
+                .toList();
     }
 
     @Transactional(readOnly = true)
-    public List<Application> getMyApplications(Long candidateId) {
-        return applicationRepository.findByCandidateId(candidateId);
-    }
-
-    @Transactional(readOnly = true)
-    public List<Application> getApplicationsForJob(Long jobId, Long recruiterId) {
+    public List<ApplicationResponse> getApplicationsForJob(Long jobId, Long recruiterId) {
         Job job = jobRepository.findById(jobId)
                 .orElseThrow(() -> new ResourceNotFoundException("Job not found with id " + jobId));
         if (!job.getPostedBy().getId().equals(recruiterId)) {
             throw new ForbiddenActionException("You can only view applicants for your own jobs");
         }
-        return applicationRepository.findByJobId(jobId);
+        return applicationRepository.findByJobId(jobId).stream()
+                .map(ApplicationResponse::from)
+                .toList();
     }
 }

@@ -14,9 +14,7 @@ import lombok.RequiredArgsConstructor;
 public class DataInitializer implements CommandLineRunner {
 
     private final RoleRepository roleRepository;
-    public DataInitializer(RoleRepository roleRepository) {
-        this.roleRepository = roleRepository;
-    }
+  
     @Override
     public void run(String... args) {
         for (RoleName roleName : RoleName.values()) {

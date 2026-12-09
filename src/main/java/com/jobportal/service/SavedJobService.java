@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.jobportal.dto.JobResponse;
 import com.jobportal.entity.Job;
 import com.jobportal.entity.SavedJob;
 import com.jobportal.entity.User;
@@ -24,15 +25,7 @@ public class SavedJobService {
     private final JobRepository jobRepository;
     private final UserRepository userRepository;
 
-    public SavedJobService(
-            SavedJobRepository savedJobRepository,
-            JobRepository jobRepository,
-            UserRepository userRepository) {
-
-        this.savedJobRepository = savedJobRepository;
-        this.jobRepository = jobRepository;
-        this.userRepository = userRepository;
-    }
+   
 
 
 
@@ -61,7 +54,9 @@ public class SavedJobService {
     }
 
     @Transactional(readOnly = true)
-    public List<SavedJob> getSavedJobs(Long userId) {
-        return savedJobRepository.findByUserId(userId);
+    public List<JobResponse> getSavedJobs(Long userId) {
+        return savedJobRepository.findByUserId(userId).stream()
+                .map(saved -> JobResponse.from(saved.getJob()))
+                .toList();
     }
 }

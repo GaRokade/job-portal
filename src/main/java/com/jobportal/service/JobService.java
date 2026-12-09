@@ -1,11 +1,12 @@
 package com.jobportal.service;
 
 import java.util.List;
-import java.util.Set;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.jobportal.dto.JobRequest;
+import com.jobportal.dto.JobResponse;
 import com.jobportal.entity.Job;
 import com.jobportal.entity.User;
 import com.jobportal.enums.JobStatus;
@@ -28,20 +29,8 @@ public class JobService {
     private final ApplicationRepository applicationRepository;
     private final SkillService skillService;
 
-    
-    public  JobService(
-            JobRepository jobRepository,
-            UserRepository userRepository,
-            ApplicationRepository applicationRepository,
-            SkillService skillService) {
-
-        this.jobRepository = jobRepository;
-        this.userRepository = userRepository;
-        this.applicationRepository = applicationRepository;
-        this.skillService = skillService;
-    }
     @Transactional
-    public Job createJob(Job job, Long recruiterId, Set<String> skillNames) {
+    public JobResponse createJob(JobRequest request, Long recruiterId) {
         User recruiter = userRepository.findById(recruiterId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id " + recruiterId));
 
@@ -51,31 +40,22 @@ public class JobService {
         if (recruiter.getCompany() == null) {
             throw new BusinessRuleException("Create your company profile before posting a job");
         }
-        validateRanges(job);
+        validateRanges(request);
 
+        Job job = new Job();
+        copyFields(job, request);
         job.setPostedBy(recruiter);
         job.setCompany(recruiter.getCompany());
         job.setStatus(JobStatus.OPEN);
-        job.setRequiredSkills(skillService.findOrCreateSkills(skillNames));
-        return jobRepository.save(job);
+        return JobResponse.from(jobRepository.save(job));
     }
 
     @Transactional
-    public Job updateJob(Long jobId, Long recruiterId, Job updated, Set<String> skillNames) {
+    public JobResponse updateJob(Long jobId, Long recruiterId, JobRequest request) {
         Job job = getOwnedJob(jobId, recruiterId);
-        validateRanges(updated);
-
-        job.setTitle(updated.getTitle());
-        job.setDescription(updated.getDescription());
-        job.setLocation(updated.getLocation());
-        job.setJobType(updated.getJobType());
-        job.setMinExperience(updated.getMinExperience());
-        job.setMaxExperience(updated.getMaxExperience());
-        job.setMinSalary(updated.getMinSalary());
-        job.setMaxSalary(updated.getMaxSalary());
-        job.setApplicationDeadline(updated.getApplicationDeadline());
-        job.setRequiredSkills(skillService.findOrCreateSkills(skillNames));
-        return job;   // dirty checking saves the changes at commit
+        validateRanges(request);
+        copyFields(job, request);   // dirty checking saves at commit
+        return JobResponse.from(job);
     }
 
     @Transactional
@@ -94,24 +74,28 @@ public class JobService {
     }
 
     @Transactional(readOnly = true)
-    public Job getJobById(Long jobId) {
-        return jobRepository.findByIdWithCompany(jobId)
+    public JobResponse getJobById(Long jobId) {
+        Job job = jobRepository.findByIdWithCompany(jobId)
                 .orElseThrow(() -> new ResourceNotFoundException("Job not found with id " + jobId));
+        return JobResponse.from(job);
     }
 
     @Transactional(readOnly = true)
-    public List<Job> getJobsByRecruiter(Long recruiterId) {
-        return jobRepository.findByPostedById(recruiterId);
+    public List<JobResponse> getJobsByRecruiter(Long recruiterId) {
+        return jobRepository.findByPostedById(recruiterId).stream()
+                .map(JobResponse::from)
+                .toList();
     }
 
     @Transactional(readOnly = true)
-    public List<Job> searchOpenJobs(String keyword, String location) {
-        return jobRepository.searchJobs(JobStatus.OPEN, blankToNull(keyword), blankToNull(location));
+    public List<JobResponse> searchOpenJobs(String keyword, String location) {
+        return jobRepository.searchJobs(JobStatus.OPEN, blankToNull(keyword), blankToNull(location)).stream()
+                .map(JobResponse::from)
+                .toList();
     }
 
     // ---------- private helpers ----------
 
-    /** Loads a job and makes sure this recruiter owns it. */
     private Job getOwnedJob(Long jobId, Long recruiterId) {
         Job job = jobRepository.findById(jobId)
                 .orElseThrow(() -> new ResourceNotFoundException("Job not found with id " + jobId));
@@ -121,13 +105,27 @@ public class JobService {
         return job;
     }
 
-    private void validateRanges(Job job) {
-        if (job.getMinSalary() != null && job.getMaxSalary() != null
-                && job.getMinSalary().compareTo(job.getMaxSalary()) > 0) {
+    /** Copies the editable fields from the request onto the entity (used by create and update). */
+    private void copyFields(Job job, JobRequest r) {
+        job.setTitle(r.title().trim());
+        job.setDescription(r.description().trim());
+        job.setLocation(r.location().trim());
+        job.setJobType(r.jobType());
+        job.setMinExperience(r.minExperience());
+        job.setMaxExperience(r.maxExperience());
+        job.setMinSalary(r.minSalary());
+        job.setMaxSalary(r.maxSalary());
+        job.setApplicationDeadline(r.applicationDeadline());
+        job.setRequiredSkills(skillService.findOrCreateSkills(r.skills()));
+    }
+
+    private void validateRanges(JobRequest r) {
+        if (r.minSalary() != null && r.maxSalary() != null
+                && r.minSalary().compareTo(r.maxSalary()) > 0) {
             throw new BusinessRuleException("Minimum salary cannot be greater than maximum salary");
         }
-        if (job.getMinExperience() != null && job.getMaxExperience() != null
-                && job.getMinExperience() > job.getMaxExperience()) {
+        if (r.minExperience() != null && r.maxExperience() != null
+                && r.minExperience() > r.maxExperience()) {
             throw new BusinessRuleException("Minimum experience cannot be greater than maximum experience");
         }
     }

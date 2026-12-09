@@ -16,9 +16,7 @@ import lombok.RequiredArgsConstructor;
 public class SkillService {
 
     private final SkillRepository skillRepository;
-    public SkillService(SkillRepository skillRepository) {
-    	this.skillRepository=skillRepository;
-    }
+   
 
     /** Returns existing skills, and creates any that don't exist yet. */
     @Transactional
