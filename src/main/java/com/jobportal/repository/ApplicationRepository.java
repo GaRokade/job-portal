@@ -1,0 +1,24 @@
+package com.jobportal.repository;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.jobportal.entity.Application;
+import com.jobportal.enums.ApplicationStatus;
+
+public interface ApplicationRepository extends JpaRepository<Application, Long> {
+
+    boolean existsByJobIdAndCandidateId(Long jobId, Long candidateId);
+
+    Optional<Application> findByJobIdAndCandidateId(Long jobId, Long candidateId);
+
+    List<Application> findByCandidateId(Long candidateId);
+
+    List<Application> findByJobId(Long jobId);
+
+    long countByJobId(Long jobId);
+
+    long countByJobIdAndStatus(Long jobId, ApplicationStatus status);
+}

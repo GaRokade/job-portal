@@ -1,0 +1,35 @@
+package com.jobportal.repository;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import com.jobportal.entity.Job;
+import com.jobportal.enums.JobStatus;
+
+public interface JobRepository extends JpaRepository<Job, Long> {
+
+    List<Job> findByPostedById(Long recruiterId);
+
+    List<Job> findByCompanyId(Long companyId);
+
+    List<Job> findByStatus(JobStatus status);
+
+    // JOIN FETCH loads the company in the same query (avoids N+1)
+    @Query("SELECT j FROM Job j JOIN FETCH j.company WHERE j.id = :id")
+    Optional<Job> findByIdWithCompany(@Param("id") Long id);
+
+    // Simple search. Module 14 upgrades this with pagination and sorting.
+    @Query("""
+            SELECT j FROM Job j
+            WHERE j.status = :status
+              AND (:keyword IS NULL OR LOWER(j.title) LIKE LOWER(CONCAT('%', :keyword, '%')))
+              AND (:location IS NULL OR LOWER(j.location) LIKE LOWER(CONCAT('%', :location, '%')))
+            """)
+    List<Job> searchJobs(@Param("status") JobStatus status,
+                         @Param("keyword") String keyword,
+                         @Param("location") String location);
+}
