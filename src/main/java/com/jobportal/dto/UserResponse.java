@@ -3,6 +3,7 @@ package com.jobportal.dto;
 import java.time.LocalDateTime;
 
 import com.jobportal.entity.User;
+import com.jobportal.enums.RecruiterStatus;
 import com.jobportal.enums.RoleName;
 
 public record UserResponse(
@@ -11,6 +12,7 @@ public record UserResponse(
         String email,
         String phone,
         RoleName role,
+        RecruiterStatus recruiterStatus,
         Long companyId,
         String companyName,
         LocalDateTime createdAt) {
@@ -22,6 +24,7 @@ public record UserResponse(
                 user.getEmail(),
                 user.getPhone(),
                 user.getRole().getName(),
+                user.getRecruiterStatus(),
                 user.getCompany() == null ? null : user.getCompany().getId(),
                 user.getCompany() == null ? null : user.getCompany().getName(),
                 user.getCreatedAt());

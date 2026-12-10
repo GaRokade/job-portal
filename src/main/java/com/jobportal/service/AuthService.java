@@ -11,6 +11,7 @@ import com.jobportal.dto.UserResponse;
 import com.jobportal.entity.Company;
 import com.jobportal.entity.Role;
 import com.jobportal.entity.User;
+import com.jobportal.enums.RecruiterStatus;
 import com.jobportal.enums.RoleName;
 import com.jobportal.exception.AuthenticationFailedException;
 import com.jobportal.exception.BusinessRuleException;
@@ -60,6 +61,7 @@ public class AuthService {
 
         if (request.role() == RoleName.ROLE_RECRUITER) {
             user.setCompany(createCompany(request.companyName()));
+            user.setRecruiterStatus(RecruiterStatus.PENDING);
         }
 
         return UserResponse.from(userRepository.save(user));

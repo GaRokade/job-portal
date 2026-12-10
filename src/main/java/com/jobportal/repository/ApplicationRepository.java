@@ -1,5 +1,6 @@
 package com.jobportal.repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -33,4 +34,9 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
     	@Query("SELECT a.status, COUNT(a) FROM Application a "
     	     + "WHERE a.job.postedBy.id = :recruiterId GROUP BY a.status")
     	List<Object[]> countByStatusForRecruiter(@Param("recruiterId") Long recruiterId);
+    	
+    	@Query("SELECT a.status, COUNT(a) FROM Application a GROUP BY a.status")
+    	List<Object[]> countGroupedByStatus();
+
+    	long countByCreatedAtAfter(LocalDateTime since);
 }

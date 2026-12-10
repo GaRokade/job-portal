@@ -10,6 +10,7 @@ import com.jobportal.dto.JobResponse;
 import com.jobportal.entity.Job;
 import com.jobportal.entity.User;
 import com.jobportal.enums.JobStatus;
+import com.jobportal.enums.RecruiterStatus;
 import com.jobportal.enums.RoleName;
 import com.jobportal.exception.BusinessRuleException;
 import com.jobportal.exception.ForbiddenActionException;
@@ -36,6 +37,13 @@ public class JobService {
 
         if (recruiter.getRole().getName() != RoleName.ROLE_RECRUITER) {
             throw new ForbiddenActionException("Only recruiters can post jobs");
+            
+        }
+        if (recruiter.getRecruiterStatus() == RecruiterStatus.PENDING) {
+            throw new ForbiddenActionException("Your recruiter account is awaiting admin approval");
+        }
+        if (recruiter.getRecruiterStatus() != RecruiterStatus.APPROVED) {
+            throw new ForbiddenActionException("Your recruiter account is not approved. Contact support");
         }
         if (recruiter.getCompany() == null) {
             throw new BusinessRuleException("Create your company profile before posting a job");

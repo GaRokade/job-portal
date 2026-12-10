@@ -46,4 +46,7 @@ public interface JobRepository extends JpaRepository<Job, Long> {
             ORDER BY COUNT(a) DESC, j.id DESC
             """)
     List<JobApplicationStats> findJobStatsByRecruiter(@Param("recruiterId") Long recruiterId);
+    
+    @Query("SELECT j.status, COUNT(j) FROM Job j GROUP BY j.status")
+    List<Object[]> countGroupedByStatus();
 }
