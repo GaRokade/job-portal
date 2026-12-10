@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import com.jobportal.dto.JobApplicationStats;
 import com.jobportal.entity.Job;
 import com.jobportal.enums.JobStatus;
 
@@ -32,4 +33,17 @@ public interface JobRepository extends JpaRepository<Job, Long> {
     List<Job> searchJobs(@Param("status") JobStatus status,
                          @Param("keyword") String keyword,
                          @Param("location") String location);
+    
+    long countByPostedById(Long recruiterId);
+
+    long countByPostedByIdAndStatus(Long recruiterId, JobStatus status);
+
+    @Query("""
+            SELECT new com.jobportal.dto.JobApplicationStats(j.id, j.title, j.status, COUNT(a))
+            FROM Job j LEFT JOIN Application a ON a.job = j
+            WHERE j.postedBy.id = :recruiterId
+            GROUP BY j.id, j.title, j.status
+            ORDER BY COUNT(a) DESC, j.id DESC
+            """)
+    List<JobApplicationStats> findJobStatsByRecruiter(@Param("recruiterId") Long recruiterId);
 }

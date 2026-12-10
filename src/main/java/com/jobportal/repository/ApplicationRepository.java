@@ -26,4 +26,11 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
     @Query("SELECT a.status, COUNT(a) FROM Application a "
     	     + "WHERE a.candidate.id = :candidateId GROUP BY a.status")
     	List<Object[]> countByStatusForCandidate(@Param("candidateId") Long candidateId);
+    	
+    	
+    	List<Application> findByJobIdAndStatus(Long jobId, ApplicationStatus status);
+
+    	@Query("SELECT a.status, COUNT(a) FROM Application a "
+    	     + "WHERE a.job.postedBy.id = :recruiterId GROUP BY a.status")
+    	List<Object[]> countByStatusForRecruiter(@Param("recruiterId") Long recruiterId);
 }

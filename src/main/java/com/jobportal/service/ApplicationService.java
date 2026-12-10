@@ -120,15 +120,16 @@ public class ApplicationService {
     }
 
     @Transactional(readOnly = true)
-    public List<ApplicationResponse> getApplicationsForJob(Long jobId, Long recruiterId) {
+    public List<ApplicationResponse> getApplicationsForJob(Long jobId, Long recruiterId, ApplicationStatus status) {
         Job job = jobRepository.findById(jobId)
                 .orElseThrow(() -> new ResourceNotFoundException("Job not found with id " + jobId));
         if (!job.getPostedBy().getId().equals(recruiterId)) {
             throw new ForbiddenActionException("You can only view applicants for your own jobs");
         }
-        return applicationRepository.findByJobId(jobId).stream()
-                .map(ApplicationResponse::from)
-                .toList();
+        List<Application> applications = (status == null)
+                ? applicationRepository.findByJobId(jobId)
+                : applicationRepository.findByJobIdAndStatus(jobId, status);
+        return applications.stream().map(ApplicationResponse::from).toList();
     }
     
     @Transactional(readOnly = true)

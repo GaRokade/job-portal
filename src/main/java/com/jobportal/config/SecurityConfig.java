@@ -50,6 +50,7 @@ public class SecurityConfig {
                     .requestMatchers("/api/admin/**").hasRole("ADMIN")
                     // everything else: must be logged in; roles are checked by @PreAuthorize
                     .requestMatchers("/api/candidate/**").hasRole("CANDIDATE")
+                    .requestMatchers("/api/recruiter/**").hasRole("RECRUITER")
                     .anyRequest().authenticated())
             .addFilterBefore(new JwtAuthenticationFilter(jwtService, userDetailsService),
                     UsernamePasswordAuthenticationFilter.class);

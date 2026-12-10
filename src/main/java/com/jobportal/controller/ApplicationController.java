@@ -13,11 +13,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.jobportal.dto.ApplicationResponse;
 import com.jobportal.dto.ApplyRequest;
 import com.jobportal.dto.StatusUpdateRequest;
+import com.jobportal.enums.ApplicationStatus;
 import com.jobportal.service.ApplicationService;
 
 import jakarta.validation.Valid;
@@ -51,8 +53,9 @@ public class ApplicationController {
     @GetMapping("/jobs/{jobId}/applications")
     public List<ApplicationResponse> applicantsForJob(
             @PathVariable Long jobId,
-            @AuthenticationPrincipal(expression = "id") Long recruiterId) {
-        return applicationService.getApplicationsForJob(jobId, recruiterId);
+            @AuthenticationPrincipal(expression = "id") Long recruiterId,
+            @RequestParam(required = false) ApplicationStatus status) {
+        return applicationService.getApplicationsForJob(jobId, recruiterId, status);
     }
 
     @PreAuthorize("hasRole('RECRUITER')")
