@@ -1,5 +1,7 @@
 package com.jobportal.entity;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import com.jobportal.enums.ApplicationStatus;
 
 import jakarta.persistence.Column;
@@ -28,9 +30,11 @@ import lombok.Setter;
 )
 public class Application extends BaseEntity {
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    private ApplicationStatus status = ApplicationStatus.APPLIED;
+	
+	@JdbcTypeCode(SqlTypes.VARCHAR)
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false, length = 20)
+	private ApplicationStatus status = ApplicationStatus.APPLIED;
 
     @Column(columnDefinition = "TEXT")
     private String coverLetter;

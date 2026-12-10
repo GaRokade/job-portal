@@ -14,4 +14,5 @@ public interface SavedJobRepository extends JpaRepository<SavedJob, Long> {
 
     // Derived delete: the calling service method must be @Transactional (Module 4)
     void deleteByUserIdAndJobId(Long userId, Long jobId);
+    long countByUserId(Long userId);
 }

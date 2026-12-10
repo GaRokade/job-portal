@@ -4,6 +4,8 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,32 +30,36 @@ public class ApplicationController {
 
     private final ApplicationService applicationService;
 
+    @PreAuthorize("hasRole('CANDIDATE')")
     @PostMapping("/jobs/{jobId}/apply")
     public ResponseEntity<ApplicationResponse> apply(
             @PathVariable Long jobId,
-            @RequestHeader("X-User-Id") Long candidateId,
+            @AuthenticationPrincipal(expression = "id") Long candidateId,
             @Valid @RequestBody ApplyRequest request) {
         ApplicationResponse saved = applicationService.apply(
                 jobId, candidateId, request.resumeId(), request.coverLetter());
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 
+    @PreAuthorize("hasRole('CANDIDATE')")
     @GetMapping("/applications/my")
-    public List<ApplicationResponse> myApplications(@RequestHeader("X-User-Id") Long candidateId) {
+    public List<ApplicationResponse> myApplications(@AuthenticationPrincipal(expression = "id") Long candidateId) {
         return applicationService.getMyApplications(candidateId);
     }
-
+    
+    @PreAuthorize("hasRole('RECRUITER')")
     @GetMapping("/jobs/{jobId}/applications")
     public List<ApplicationResponse> applicantsForJob(
             @PathVariable Long jobId,
-            @RequestHeader("X-User-Id") Long recruiterId) {
+            @AuthenticationPrincipal(expression = "id") Long recruiterId) {
         return applicationService.getApplicationsForJob(jobId, recruiterId);
     }
 
+    @PreAuthorize("hasRole('RECRUITER')")
     @PatchMapping("/applications/{id}/status")
     public ApplicationResponse updateStatus(
             @PathVariable Long id,
-            @RequestHeader("X-User-Id") Long recruiterId,
+            @AuthenticationPrincipal(expression = "id") Long recruiterId,
             @Valid @RequestBody StatusUpdateRequest request) {
         return applicationService.updateStatus(id, recruiterId, request.status());
     }

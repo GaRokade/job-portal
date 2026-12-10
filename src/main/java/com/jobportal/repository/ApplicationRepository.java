@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.jobportal.entity.Application;
 import com.jobportal.enums.ApplicationStatus;
@@ -21,4 +23,7 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
     long countByJobId(Long jobId);
 
     long countByJobIdAndStatus(Long jobId, ApplicationStatus status);
+    @Query("SELECT a.status, COUNT(a) FROM Application a "
+    	     + "WHERE a.candidate.id = :candidateId GROUP BY a.status")
+    	List<Object[]> countByStatusForCandidate(@Param("candidateId") Long candidateId);
 }

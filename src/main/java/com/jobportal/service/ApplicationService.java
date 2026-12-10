@@ -93,11 +93,14 @@ public class ApplicationService {
         if (!job.getPostedBy().getId().equals(recruiterId)) {
             throw new ForbiddenActionException("You can only manage applications for your own jobs");
         }
-        if (newStatus == ApplicationStatus.APPLIED) {
-            throw new BusinessRuleException("An application cannot be moved back to APPLIED");
+        if (newStatus == ApplicationStatus.APPLIED || newStatus == ApplicationStatus.WITHDRAWN) {
+            throw new BusinessRuleException("Recruiters cannot set the status " + newStatus);
         }
         if (application.getStatus() == ApplicationStatus.REJECTED) {
             throw new BusinessRuleException("A rejected application cannot be changed");
+        }
+        if (application.getStatus() == ApplicationStatus.WITHDRAWN) {
+            throw new BusinessRuleException("The candidate has withdrawn this application");
         }
 
         application.setStatus(newStatus);   // dirty checking saves it at commit
@@ -126,5 +129,40 @@ public class ApplicationService {
         return applicationRepository.findByJobId(jobId).stream()
                 .map(ApplicationResponse::from)
                 .toList();
+    }
+    
+    @Transactional(readOnly = true)
+    public ApplicationResponse getMyApplication(Long applicationId, Long candidateId) {
+        return ApplicationResponse.from(getOwnedApplication(applicationId, candidateId));
+    }
+
+    @Transactional
+    public ApplicationResponse withdraw(Long applicationId, Long candidateId) {
+        Application application = getOwnedApplication(applicationId, candidateId);
+
+        if (application.getStatus() == ApplicationStatus.REJECTED
+                || application.getStatus() == ApplicationStatus.WITHDRAWN) {
+            throw new BusinessRuleException("This application can no longer be withdrawn");
+        }
+
+        application.setStatus(ApplicationStatus.WITHDRAWN);   // dirty checking
+
+        Job job = application.getJob();
+        notificationService.createNotification(
+                job.getPostedBy(),
+                application.getCandidate().getFullName() + " withdrew the application for " + job.getTitle(),
+                NotificationType.STATUS_CHANGED);
+
+        return ApplicationResponse.from(application);
+    }
+
+    /** Loads an application and makes sure it belongs to this candidate. */
+    private Application getOwnedApplication(Long applicationId, Long candidateId) {
+        Application application = applicationRepository.findById(applicationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Application not found with id " + applicationId));
+        if (!application.getCandidate().getId().equals(candidateId)) {
+            throw new ForbiddenActionException("You can only access your own applications");
+        }
+        return application;
     }
 }

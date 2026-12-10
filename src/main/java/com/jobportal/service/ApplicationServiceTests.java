@@ -106,4 +106,40 @@
 //        verify(notificationService).createNotification(
 //                any(User.class), any(String.class), org.mockito.ArgumentMatchers.eq(NotificationType.APPLICATION_RECEIVED));
 //    }
+//private Application applicationOf(User candidateUser, ApplicationStatus status) {
+//    Application app = new Application();
+//    app.setCandidate(candidateUser);
+//    app.setJob(openJob());
+//    app.setStatus(status);
+//    return app;
+//}
+//
+//@Test
+//void shouldRejectWithdrawOfAnotherCandidatesApplication() {
+//    when(applicationRepository.findById(1L))
+//            .thenReturn(Optional.of(applicationOf(candidate(), ApplicationStatus.APPLIED)));
+//
+//    assertThrows(com.jobportal.exception.ForbiddenActionException.class,
+//            () -> applicationService.withdraw(1L, 99L));
+//}
+//
+//@Test
+//void shouldRejectWithdrawOfRejectedApplication() {
+//    when(applicationRepository.findById(1L))
+//            .thenReturn(Optional.of(applicationOf(candidate(), ApplicationStatus.REJECTED)));
+//
+//    assertThrows(BusinessRuleException.class, () -> applicationService.withdraw(1L, 2L));
+//}
+//
+//@Test
+//void shouldWithdrawAndNotifyRecruiter() {
+//    Application app = applicationOf(candidate(), ApplicationStatus.SHORTLISTED);
+//    when(applicationRepository.findById(1L)).thenReturn(Optional.of(app));
+//
+//    ApplicationResponse response = applicationService.withdraw(1L, 2L);
+//
+//    assertEquals(ApplicationStatus.WITHDRAWN, response.status());
+//    verify(notificationService).createNotification(
+//            any(User.class), any(String.class), org.mockito.ArgumentMatchers.eq(NotificationType.STATUS_CHANGED));
+//}
 ////}

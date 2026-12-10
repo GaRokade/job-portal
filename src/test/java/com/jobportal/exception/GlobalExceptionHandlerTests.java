@@ -46,4 +46,12 @@
 //        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
 //        assertEquals("Something went wrong. Please try again later", response.getBody().message());
 //    }
+//@Test
+//void accessDeniedShouldMapTo403() {
+//    ResponseEntity<ApiError> response =
+//            handler.handleAccessDenied(new AccessDeniedException("denied"), request());
+//
+//    assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+//    assertEquals("You do not have permission to perform this action", response.getBody().message());
+//}
 //}

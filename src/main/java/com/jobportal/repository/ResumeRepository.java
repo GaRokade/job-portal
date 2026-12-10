@@ -9,4 +9,5 @@ import com.jobportal.entity.Resume;
 public interface ResumeRepository extends JpaRepository<Resume, Long> {
 
     List<Resume> findByUserId(Long userId);
+    boolean existsByUserId(Long userId);
 }

@@ -4,6 +4,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.jobportal.dto.AuthResponse;
 import com.jobportal.dto.LoginRequest;
 import com.jobportal.dto.RegisterRequest;
 import com.jobportal.dto.UserResponse;
@@ -19,6 +20,7 @@ import com.jobportal.exception.ResourceNotFoundException;
 import com.jobportal.repository.CompanyRepository;
 import com.jobportal.repository.RoleRepository;
 import com.jobportal.repository.UserRepository;
+import com.jobportal.security.JwtService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -32,7 +34,8 @@ public class AuthService {
     private final RoleRepository roleRepository;
     private final CompanyRepository companyRepository;
     private final PasswordEncoder passwordEncoder;
-
+    private final JwtService jwtService;
+    
     @Transactional
     public UserResponse register(RegisterRequest request) {
         if (request.role() == RoleName.ROLE_ADMIN) {
@@ -63,7 +66,7 @@ public class AuthService {
     }
 
     @Transactional(readOnly = true)
-    public UserResponse login(LoginRequest request) {
+    public AuthResponse login(LoginRequest request) {
         String email = request.email().trim().toLowerCase();
 
         User user = userRepository.findByEmail(email)
@@ -72,11 +75,12 @@ public class AuthService {
         if (!passwordEncoder.matches(request.password(), user.getPassword())) {
             throw new AuthenticationFailedException(INVALID_CREDENTIALS);
         }
-        // Checked only after the password is correct, so it can't be used to probe for accounts
         if (!user.isEnabled()) {
             throw new ForbiddenActionException("Your account has been blocked. Contact support");
         }
-        return UserResponse.from(user);
+
+        String token = jwtService.generateToken(user.getId(), user.getEmail(), user.getRole().getName().name());
+        return new AuthResponse(token, "Bearer", jwtService.getExpirationMs() / 1000, UserResponse.from(user));
     }
 
     private Company createCompany(String companyName) {

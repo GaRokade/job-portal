@@ -4,6 +4,8 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/api/saved-jobs")
 @RequiredArgsConstructor
+@PreAuthorize("hasRole('CANDIDATE')")
 public class SavedJobController {
 
     private final SavedJobService savedJobService;
@@ -28,7 +31,7 @@ public class SavedJobController {
     @PostMapping("/{jobId}")
     public ResponseEntity<Void> saveJob(
             @PathVariable Long jobId,
-            @RequestHeader("X-User-Id") Long userId) {
+            @AuthenticationPrincipal(expression = "id") Long userId) {
         savedJobService.saveJob(userId, jobId);
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
@@ -36,13 +39,13 @@ public class SavedJobController {
     @DeleteMapping("/{jobId}")
     public ResponseEntity<Void> unsaveJob(
             @PathVariable Long jobId,
-            @RequestHeader("X-User-Id") Long userId) {
+            @AuthenticationPrincipal(expression = "id") Long userId) {
         savedJobService.unsaveJob(userId, jobId);
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping
-    public List<JobResponse> getSavedJobs(@RequestHeader("X-User-Id") Long userId) {
+    public List<JobResponse> getSavedJobs(@AuthenticationPrincipal(expression = "id") Long userId) {
         return savedJobService.getSavedJobs(userId);
     }
 }
