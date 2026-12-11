@@ -51,4 +51,8 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
 
     	@EntityGraph(attributePaths = {"job", "candidate"})
     	Page<Application> findByJobIdAndStatus(Long jobId, ApplicationStatus status, Pageable pageable);
+    	
+    	boolean existsByResumeId(Long resumeId);
+
+    	boolean existsByResumeIdAndJobPostedByIdAndStatusNot(Long resumeId, Long recruiterId, ApplicationStatus status);
 }

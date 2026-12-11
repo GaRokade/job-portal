@@ -38,6 +38,8 @@ public record ApplicantDetailResponse(
             Long id,
             String fileName,
             String fileType,
-            Long fileSize) {
+            Long fileSize,
+            String downloadUrl) {
     }
+    
 }

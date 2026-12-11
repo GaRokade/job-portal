@@ -151,7 +151,8 @@ public class RecruiterService {
                         profile == null ? null : profile.getLinkedinUrl(),
                         candidateSkills),
                 new ResumeInfo(resume.getId(), resume.getOriginalFileName(),
-                        resume.getFileType(), resume.getFileSize()),
+                        resume.getFileType(), resume.getFileSize(),
+                        "/api/resumes/" + resume.getId() + "/download"),
                 matched,
                 missing);
     }

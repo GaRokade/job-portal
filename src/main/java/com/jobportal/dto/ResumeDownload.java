@@ -1,5 +1,6 @@
 package com.jobportal.dto;
 
-public class ResumeDownload {
+import org.springframework.core.io.Resource;
 
+public record ResumeDownload(Resource resource, String fileName, String contentType, long size) {
 }
