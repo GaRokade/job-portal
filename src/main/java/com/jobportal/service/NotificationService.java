@@ -3,6 +3,7 @@ package com.jobportal.service;
 import java.util.List;
 import java.util.Set;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -13,6 +14,7 @@ import com.jobportal.dto.PageResponse;
 import com.jobportal.entity.Notification;
 import com.jobportal.entity.User;
 import com.jobportal.enums.NotificationType;
+import com.jobportal.event.NotificationCreatedEvent;
 import com.jobportal.exception.ForbiddenActionException;
 import com.jobportal.exception.ResourceNotFoundException;
 import com.jobportal.repository.NotificationRepository;
@@ -26,13 +28,19 @@ public class NotificationService {
 
     private final NotificationRepository notificationRepository;
    
+    private final ApplicationEventPublisher eventPublisher;
     @Transactional
     public Notification createNotification(User user, String message, NotificationType type) {
         Notification notification = new Notification();
         notification.setUser(user);
         notification.setMessage(message);
         notification.setType(type);
-        return notificationRepository.save(notification);
+        Notification saved = notificationRepository.save(notification);
+
+        // Plain values only: the listener runs after commit, on another thread, with no Hibernate session
+        eventPublisher.publishEvent(
+                new NotificationCreatedEvent(user.getEmail(), user.getFullName(), type, message));
+        return saved;
     }
 
     @Transactional(readOnly = true)
