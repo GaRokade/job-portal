@@ -1,5 +1,6 @@
 package com.jobportal.controller;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -20,6 +21,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.jobportal.dto.JobRequest;
 import com.jobportal.dto.JobResponse;
+import com.jobportal.dto.JobSearchCriteria;
+import com.jobportal.dto.PageResponse;
+import com.jobportal.enums.JobStatus;
+import com.jobportal.enums.JobType;
 import com.jobportal.service.JobService;
 
 import jakarta.validation.Valid;
@@ -41,15 +46,32 @@ public class JobController {
     }
 
     @GetMapping
-    public List<JobResponse> searchJobs(
+    public PageResponse<JobResponse> searchJobs(
             @RequestParam(required = false) String keyword,
-            @RequestParam(required = false) String location) {
-        return jobService.searchOpenJobs(keyword, location);
+            @RequestParam(required = false) String location,
+            @RequestParam(required = false) JobType jobType,
+            @RequestParam(required = false) Integer experience,
+            @RequestParam(required = false) BigDecimal minSalary,
+            @RequestParam(required = false) List<String> skills,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(defaultValue = "desc") String direction) {
+        JobSearchCriteria criteria =
+                new JobSearchCriteria(keyword, location, jobType, experience, minSalary, skills);
+        return jobService.searchOpenJobs(criteria, page, size, sortBy, direction);
     }
+
     @PreAuthorize("hasRole('RECRUITER')")
     @GetMapping("/my")
-    public List<JobResponse> getMyJobs(@AuthenticationPrincipal(expression = "id") Long userId) {
-        return jobService.getJobsByRecruiter(userId);
+    public PageResponse<JobResponse> getMyJobs(
+            @AuthenticationPrincipal(expression = "id") Long userId,
+            @RequestParam(required = false) JobStatus status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(defaultValue = "desc") String direction) {
+        return jobService.getJobsByRecruiter(userId, status, page, size, sortBy, direction);
     }
 
     @GetMapping("/{id}")

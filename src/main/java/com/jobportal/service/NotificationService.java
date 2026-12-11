@@ -1,17 +1,22 @@
 package com.jobportal.service;
 
 import java.util.List;
+import java.util.Set;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.jobportal.dto.NotificationResponse;
+import com.jobportal.dto.PageResponse;
 import com.jobportal.entity.Notification;
 import com.jobportal.entity.User;
 import com.jobportal.enums.NotificationType;
 import com.jobportal.exception.ForbiddenActionException;
 import com.jobportal.exception.ResourceNotFoundException;
 import com.jobportal.repository.NotificationRepository;
+import com.jobportal.util.PageRequests;
 
 import lombok.RequiredArgsConstructor;
 
@@ -31,10 +36,12 @@ public class NotificationService {
     }
 
     @Transactional(readOnly = true)
-    public List<NotificationResponse> getUserNotifications(Long userId) {
-        return notificationRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
-                .map(NotificationResponse::from)
-                .toList();
+    public PageResponse<NotificationResponse> getUserNotifications(Long userId, boolean unreadOnly, int page, int size) {
+        Pageable pageable = PageRequests.of(page, size, "createdAt", "desc", Set.of("createdAt"));
+        Page<Notification> result = unreadOnly
+                ? notificationRepository.findByUserIdAndReadFalse(userId, pageable)
+                : notificationRepository.findByUserId(userId, pageable);
+        return PageResponse.from(result, NotificationResponse::from);
     }
 
     @Transactional(readOnly = true)

@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.jobportal.dto.ApplicationResponse;
 import com.jobportal.dto.ApplyRequest;
+import com.jobportal.dto.PageResponse;
 import com.jobportal.dto.StatusUpdateRequest;
 import com.jobportal.enums.ApplicationStatus;
 import com.jobportal.service.ApplicationService;
@@ -45,17 +46,26 @@ public class ApplicationController {
 
     @PreAuthorize("hasRole('CANDIDATE')")
     @GetMapping("/applications/my")
-    public List<ApplicationResponse> myApplications(@AuthenticationPrincipal(expression = "id") Long candidateId) {
-        return applicationService.getMyApplications(candidateId);
+    public PageResponse<ApplicationResponse> myApplications(
+            @AuthenticationPrincipal(expression = "id") Long candidateId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(defaultValue = "desc") String direction) {
+        return applicationService.getMyApplications(candidateId, page, size, sortBy, direction);
     }
     
     @PreAuthorize("hasRole('RECRUITER')")
     @GetMapping("/jobs/{jobId}/applications")
-    public List<ApplicationResponse> applicantsForJob(
+    public PageResponse<ApplicationResponse> applicantsForJob(
             @PathVariable Long jobId,
             @AuthenticationPrincipal(expression = "id") Long recruiterId,
-            @RequestParam(required = false) ApplicationStatus status) {
-        return applicationService.getApplicationsForJob(jobId, recruiterId, status);
+            @RequestParam(required = false) ApplicationStatus status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(defaultValue = "desc") String direction) {
+        return applicationService.getApplicationsForJob(jobId, recruiterId, status, page, size, sortBy, direction);
     }
 
     @PreAuthorize("hasRole('RECRUITER')")

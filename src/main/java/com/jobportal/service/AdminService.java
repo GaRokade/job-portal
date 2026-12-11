@@ -4,14 +4,18 @@ import java.time.LocalDateTime;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.jobportal.dto.AdminStatsResponse;
 import com.jobportal.dto.AdminUserResponse;
 import com.jobportal.dto.JobResponse;
+import com.jobportal.dto.PageResponse;
 import com.jobportal.entity.Job;
 import com.jobportal.entity.User;
 import com.jobportal.enums.ApplicationStatus;
@@ -25,6 +29,8 @@ import com.jobportal.exception.ResourceNotFoundException;
 import com.jobportal.repository.ApplicationRepository;
 import com.jobportal.repository.JobRepository;
 import com.jobportal.repository.UserRepository;
+import com.jobportal.specification.JobSpecifications;
+import com.jobportal.util.PageRequests;
 
 import lombok.RequiredArgsConstructor;
 
@@ -40,13 +46,17 @@ public class AdminService {
 
     // ---------- users ----------
 
-    @Transactional(readOnly = true)
-    public List<AdminUserResponse> listUsers(RoleName role, Boolean enabled, String keyword) {
-        return userRepository.searchUsers(role, enabled, blankToNull(keyword)).stream()
-                .map(AdminUserResponse::from)
-                .toList();
-    }
+    private static final Set<String> USER_SORT_FIELDS = Set.of("createdAt", "fullName", "email");
 
+    @Transactional(readOnly = true)
+    public PageResponse<AdminUserResponse> listUsers(RoleName role, Boolean enabled, String keyword,
+                                                     int page, int size, String sortBy, String direction) {
+        Pageable pageable = PageRequests.of(page, size, sortBy, direction, USER_SORT_FIELDS);
+        return PageResponse.from(
+                userRepository.searchUsers(role, enabled, blankToNull(keyword), pageable),
+                AdminUserResponse::from);
+    }
+    
     @Transactional(readOnly = true)
     public AdminUserResponse getUser(Long userId) {
         return AdminUserResponse.from(loadUser(userId));
@@ -122,11 +132,13 @@ public class AdminService {
     // ---------- job moderation ----------
 
     @Transactional(readOnly = true)
-    public List<JobResponse> listJobs(JobStatus status) {
-        List<Job> jobs = (status == null)
-                ? jobRepository.findAll(Sort.by(Sort.Direction.DESC, "id"))
-                : jobRepository.findByStatus(status);
-        return jobs.stream().map(JobResponse::from).toList();
+    public PageResponse<JobResponse> listJobs(JobStatus status,
+                                              int page, int size, String sortBy, String direction) {
+        Pageable pageable = PageRequests.of(page, size, sortBy, direction, JobService.SORT_FIELDS);
+        Specification<Job> spec = (status == null)
+                ? JobSpecifications.all()
+                : JobSpecifications.hasStatus(status);
+        return PageResponse.from(jobRepository.findAll(spec, pageable), JobResponse::from);
     }
 
     @Transactional

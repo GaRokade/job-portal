@@ -1,14 +1,18 @@
 package com.jobportal.service;
 
 import java.util.List;
+import java.util.Set;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.jobportal.dto.AuditLogResponse;
+import com.jobportal.dto.PageResponse;
 import com.jobportal.entity.AuditLog;
 import com.jobportal.enums.AuditAction;
 import com.jobportal.repository.AuditLogRepository;
+import com.jobportal.util.PageRequests;
 
 import lombok.RequiredArgsConstructor;
 
@@ -34,9 +38,8 @@ public class AuditService {
     }
 
     @Transactional(readOnly = true)
-    public List<AuditLogResponse> latest() {
-        return auditLogRepository.findTop50ByOrderByIdDesc().stream()
-                .map(AuditLogResponse::from)
-                .toList();
+    public PageResponse<AuditLogResponse> latest(int page, int size) {
+        Pageable pageable = PageRequests.of(page, size, "createdAt", "desc", Set.of("createdAt"));
+        return PageResponse.from(auditLogRepository.findAll(pageable), AuditLogResponse::from);
     }
 }

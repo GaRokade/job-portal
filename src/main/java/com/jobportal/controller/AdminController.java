@@ -16,6 +16,7 @@ import com.jobportal.dto.AdminStatsResponse;
 import com.jobportal.dto.AdminUserResponse;
 import com.jobportal.dto.AuditLogResponse;
 import com.jobportal.dto.JobResponse;
+import com.jobportal.dto.PageResponse;
 import com.jobportal.dto.ReasonRequest;
 import com.jobportal.enums.JobStatus;
 import com.jobportal.enums.RoleName;
@@ -37,11 +38,15 @@ public class AdminController {
     // ----- users -----
 
     @GetMapping("/users")
-    public List<AdminUserResponse> listUsers(
+    public PageResponse<AdminUserResponse> listUsers(
             @RequestParam(required = false) RoleName role,
             @RequestParam(required = false) Boolean enabled,
-            @RequestParam(required = false) String keyword) {
-        return adminService.listUsers(role, enabled, keyword);
+            @RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(defaultValue = "desc") String direction) {
+        return adminService.listUsers(role, enabled, keyword, page, size, sortBy, direction);
     }
 
     @GetMapping("/users/{id}")
@@ -84,8 +89,13 @@ public class AdminController {
     // ----- job moderation -----
 
     @GetMapping("/jobs")
-    public List<JobResponse> listJobs(@RequestParam(required = false) JobStatus status) {
-        return adminService.listJobs(status);
+    public PageResponse<JobResponse> listJobs(
+            @RequestParam(required = false) JobStatus status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(defaultValue = "desc") String direction) {
+        return adminService.listJobs(status, page, size, sortBy, direction);
     }
 
     @PatchMapping("/jobs/{id}/close")
@@ -108,7 +118,9 @@ public class AdminController {
     }
 
     @GetMapping("/audit-logs")
-    public List<AuditLogResponse> auditLogs() {
-        return auditService.latest();
+    public PageResponse<AuditLogResponse> auditLogs(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return auditService.latest(page, size);
     }
 }

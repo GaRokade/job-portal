@@ -2,11 +2,15 @@ package com.jobportal.service;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.jobportal.dto.ApplicationResponse;
+import com.jobportal.dto.PageResponse;
 import com.jobportal.entity.Application;
 import com.jobportal.entity.Job;
 import com.jobportal.entity.Resume;
@@ -23,6 +27,7 @@ import com.jobportal.repository.ApplicationRepository;
 import com.jobportal.repository.JobRepository;
 import com.jobportal.repository.ResumeRepository;
 import com.jobportal.repository.UserRepository;
+import com.jobportal.util.PageRequests;
 
 import lombok.RequiredArgsConstructor;
 
@@ -112,24 +117,29 @@ public class ApplicationService {
 
         return ApplicationResponse.from(application);
     }
+    private static final Set<String> APPLICATION_SORT_FIELDS = Set.of("createdAt", "status");
+
     @Transactional(readOnly = true)
-    public List<ApplicationResponse> getMyApplications(Long candidateId) {
-        return applicationRepository.findByCandidateId(candidateId).stream()
-                .map(ApplicationResponse::from)
-                .toList();
+    public PageResponse<ApplicationResponse> getMyApplications(Long candidateId,
+                                                               int page, int size, String sortBy, String direction) {
+        Pageable pageable = PageRequests.of(page, size, sortBy, direction, APPLICATION_SORT_FIELDS);
+        return PageResponse.from(applicationRepository.findByCandidateId(candidateId, pageable),
+                ApplicationResponse::from);
     }
 
     @Transactional(readOnly = true)
-    public List<ApplicationResponse> getApplicationsForJob(Long jobId, Long recruiterId, ApplicationStatus status) {
+    public PageResponse<ApplicationResponse> getApplicationsForJob(Long jobId, Long recruiterId, ApplicationStatus status,
+                                                                   int page, int size, String sortBy, String direction) {
         Job job = jobRepository.findById(jobId)
                 .orElseThrow(() -> new ResourceNotFoundException("Job not found with id " + jobId));
         if (!job.getPostedBy().getId().equals(recruiterId)) {
             throw new ForbiddenActionException("You can only view applicants for your own jobs");
         }
-        List<Application> applications = (status == null)
-                ? applicationRepository.findByJobId(jobId)
-                : applicationRepository.findByJobIdAndStatus(jobId, status);
-        return applications.stream().map(ApplicationResponse::from).toList();
+        Pageable pageable = PageRequests.of(page, size, sortBy, direction, APPLICATION_SORT_FIELDS);
+        Page<Application> result = (status == null)
+                ? applicationRepository.findByJobId(jobId, pageable)
+                : applicationRepository.findByJobIdAndStatus(jobId, status, pageable);
+        return PageResponse.from(result, ApplicationResponse::from);
     }
     
     @Transactional(readOnly = true)

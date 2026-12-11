@@ -1,12 +1,17 @@
 package com.jobportal.service;
 
 import java.util.List;
+import java.util.Set;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.jobportal.dto.JobRequest;
 import com.jobportal.dto.JobResponse;
+import com.jobportal.dto.JobSearchCriteria;
+import com.jobportal.dto.PageResponse;
 import com.jobportal.entity.Job;
 import com.jobportal.entity.User;
 import com.jobportal.enums.JobStatus;
@@ -18,6 +23,8 @@ import com.jobportal.exception.ResourceNotFoundException;
 import com.jobportal.repository.ApplicationRepository;
 import com.jobportal.repository.JobRepository;
 import com.jobportal.repository.UserRepository;
+import com.jobportal.specification.JobSpecifications;
+import com.jobportal.util.PageRequests;
 
 import lombok.RequiredArgsConstructor;
 
@@ -89,17 +96,44 @@ public class JobService {
     }
 
     @Transactional(readOnly = true)
-    public List<JobResponse> getJobsByRecruiter(Long recruiterId) {
-        return jobRepository.findByPostedById(recruiterId).stream()
-                .map(JobResponse::from)
-                .toList();
+    public PageResponse<JobResponse> getJobsByRecruiter(Long recruiterId, JobStatus status,
+                                                        int page, int size, String sortBy, String direction) {
+        Pageable pageable = PageRequests.of(page, size, sortBy, direction, SORT_FIELDS);
+
+        Specification<Job> spec = JobSpecifications.postedBy(recruiterId);
+        if (status != null) {
+            spec = spec.and(JobSpecifications.hasStatus(status));
+        }
+        return PageResponse.from(jobRepository.findAll(spec, pageable), JobResponse::from);
     }
 
     @Transactional(readOnly = true)
-    public List<JobResponse> searchOpenJobs(String keyword, String location) {
-        return jobRepository.searchJobs(JobStatus.OPEN, blankToNull(keyword), blankToNull(location)).stream()
-                .map(JobResponse::from)
-                .toList();
+    public PageResponse<JobResponse> searchOpenJobs(JobSearchCriteria c,
+                                                    int page, int size, String sortBy, String direction) {
+        validate(c);
+        Pageable pageable = PageRequests.of(page, size, sortBy, direction, SORT_FIELDS);
+
+        Specification<Job> spec = JobSpecifications.hasStatus(JobStatus.OPEN)
+                .and(JobSpecifications.notExpired());
+        if (hasText(c.keyword())) {
+            spec = spec.and(JobSpecifications.keywordMatches(c.keyword()));
+        }
+        if (hasText(c.location())) {
+            spec = spec.and(JobSpecifications.locationContains(c.location()));
+        }
+        if (c.jobType() != null) {
+            spec = spec.and(JobSpecifications.hasJobType(c.jobType()));
+        }
+        if (c.experience() != null) {
+            spec = spec.and(JobSpecifications.suitableForExperience(c.experience()));
+        }
+        if (c.minSalary() != null) {
+            spec = spec.and(JobSpecifications.paysAtLeast(c.minSalary()));
+        }
+        if (c.skills() != null && !c.skills().isEmpty()) {
+            spec = spec.and(JobSpecifications.requiresAnySkill(c.skills()));
+        }
+        return PageResponse.from(jobRepository.findAll(spec, pageable), JobResponse::from);
     }
 
     // ---------- private helpers ----------
@@ -138,7 +172,29 @@ public class JobService {
         }
     }
 
-    private String blankToNull(String value) {
-        return (value == null || value.isBlank()) ? null : value.trim();
+    
+    public static final Set<String> SORT_FIELDS =
+            Set.of("createdAt", "title", "minSalary", "maxSalary", "applicationDeadline");
+    
+    private void validate(JobSearchCriteria c) {
+        if (c.keyword() != null && c.keyword().length() > 100) {
+            throw new BusinessRuleException("Keyword must be at most 100 characters");
+        }
+        if (c.location() != null && c.location().length() > 100) {
+            throw new BusinessRuleException("Location must be at most 100 characters");
+        }
+        if (c.experience() != null && (c.experience() < 0 || c.experience() > 50)) {
+            throw new BusinessRuleException("Experience must be between 0 and 50");
+        }
+        if (c.minSalary() != null && c.minSalary().signum() < 0) {
+            throw new BusinessRuleException("Minimum salary cannot be negative");
+        }
+        if (c.skills() != null && c.skills().size() > 10) {
+            throw new BusinessRuleException("You can filter by at most 10 skills");
+        }
+    }
+
+    private boolean hasText(String value) {
+        return value != null && !value.isBlank();
     }
 }

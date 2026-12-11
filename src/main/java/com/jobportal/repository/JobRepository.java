@@ -3,7 +3,12 @@ package com.jobportal.repository;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -11,7 +16,7 @@ import com.jobportal.dto.JobApplicationStats;
 import com.jobportal.entity.Job;
 import com.jobportal.enums.JobStatus;
 
-public interface JobRepository extends JpaRepository<Job, Long> {
+public interface JobRepository extends JpaRepository<Job, Long> ,JpaSpecificationExecutor<Job> {
 
     List<Job> findByPostedById(Long recruiterId);
 
@@ -49,4 +54,8 @@ public interface JobRepository extends JpaRepository<Job, Long> {
     
     @Query("SELECT j.status, COUNT(j) FROM Job j GROUP BY j.status")
     List<Object[]> countGroupedByStatus();
+    
+    @Override
+    @EntityGraph(attributePaths = {"company", "postedBy"})
+    Page<Job> findAll(Specification<Job> spec, Pageable pageable);
 }

@@ -4,6 +4,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -35,18 +37,26 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("SELECT u.role.name, COUNT(u) FROM User u GROUP BY u.role.name")
     List<Object[]> countUsersByRole();
 
-    @Query("""
+    @Query(value = """
             SELECT u FROM User u JOIN FETCH u.role r LEFT JOIN FETCH u.company
             WHERE (:role IS NULL OR r.name = :role)
               AND (:enabled IS NULL OR u.enabled = :enabled)
               AND (:keyword IS NULL
                    OR LOWER(u.fullName) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%')))
-            ORDER BY u.id DESC
+            """,
+           countQuery = """
+            SELECT COUNT(u) FROM User u JOIN u.role r
+            WHERE (:role IS NULL OR r.name = :role)
+              AND (:enabled IS NULL OR u.enabled = :enabled)
+              AND (:keyword IS NULL
+                   OR LOWER(u.fullName) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                   OR LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%')))
             """)
-    List<User> searchUsers(@Param("role") RoleName role,
+    Page<User> searchUsers(@Param("role") RoleName role,
                            @Param("enabled") Boolean enabled,
-                           @Param("keyword") String keyword);
+                           @Param("keyword") String keyword,
+                           Pageable pageable);
 
     @Query("""
             SELECT u FROM User u JOIN FETCH u.role LEFT JOIN FETCH u.company
